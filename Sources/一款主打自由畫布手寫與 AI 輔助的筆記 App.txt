@@ -1,0 +1,384 @@
+
+https://dimillian.medium.com/building-ios-apps-with-cursor-and-claude-code-ee7635edde24
+
+AxNote 是一款主打自由畫布、手寫與 AI 輔助的筆記 App，支援 iPhone、iPad、Mac 與 Apple Vision Pro（另有付費解鎖的 AxNote+ 方案）。你可直接前往 App Store 的 AxNote: Note Taking 頁面 下載，或到 Animant Labs 官方 AxNote 介紹頁 查看完整功能與相容性說明。 [1] (https://apps.apple.com/hk/app/axnote-note-taking/id1532017999?l=en-GB), [2] (https://apps.apple.com/us/app/axnote-note-taking/id1532017999), [3] (https://animantlabs.com/axnote)
+
+核心功能
+
+• 畫布與排版：提供空白、橫線、格線、點陣與自訂間距／顏色的版面，支援多頁文件、手寫轉打字、向量圖形與 Apple Pencil 吸附成形。 [1] (https://vision.directory/apps/axnote-note-taking), [2] (https://apps.apple.com/us/app/axnote-note-taking/id1532017999), [3] (https://apps.apple.com/hk/app/axnote-note-taking/id1532017999?l=en-GB), [4] (https://animantlabs.com/axnote)
+• AI 與錄音整理：整合裝置端轉錄、摘要、問答與多語翻譯；可將文字、手寫與錄音轉成 Magic Summary 摘要卡或抽認卡，並匯出 PDF、純文字或搭配 Anki 等工具使用。 [1] (https://apps.apple.com/hk/app/axnote-note-taking/id1532017999?l=en-GB), [2] (https://apps.apple.com/us/app/axnote-note-taking/id1532017999), [3] (https://animantlabs.com/axnote)
+• 資料與媒體：內建文件掃描、圖片拖曳標註、Image Playground，以及可匯入／匯出 CSV 的表格與動態／3D 圖表。 [1] (https://apps.apple.com/hk/app/axnote-note-taking/id1532017999?l=en-GB), [2] (https://animantlabs.com/axnote), [3] (https://vision.directory/apps/axnote-note-taking)
+• 儲存與協作：可存於本機、iCloud、Google Drive 或 OneDrive，支援離線編輯同步、iCloud 協作與 SharePlay。 [1] (https://animantlabs.com/axnote), [2] (https://vision.directory/apps/axnote-note-taking)
+
+平台與補充資訊
+
+• Apple 生態系：由 Jonathan Benjamin／Animant Labs 開發，支援 iOS 26+、iPadOS 26+、macOS 26+ 與 visionOS 26+（部分 AI／Apple Intelligence 功能需對應裝置支援）。 [1] (https://apps.apple.com/hk/app/axnote-note-taking/id1532017999?l=en-GB), [2] (https://apps.apple.com/us/app/axnote-note-taking/id1532017999), [3] (https://animantlabs.com/axnote)
+• Android 同名混淆提醒：Google Play 上另有名稱相近的 AX Note（主打 PIN 鎖定的私密記事本），並非同一個跨裝置畫布 App。 [1] (https://play.google.com/store/apps/details?id=com.fancim.vanishnotepad)
+如果你想更確定它適不適合你，可以告訴我：
+• 主要使用的裝置與作業系統
+• 最在意的用途（上課錄音整理、手繪草圖、表格圖表或跨平台同步）
+• 是否偏好一次性買斷或免費版
+我可以幫你對照功能門檻與替代方案。
+
+
+
+There are no XCTest targets yet, so CI builds rather than running tests.
+
+If your project does not have any XCTest (or Swift Testing) targets yet, you can verify that your app compiles cleanly on GitHub Actions using xcodebuild build—and optionally boot the iOS Simulator, install the built .app, launch it, and take a screenshot as a smoke test to verify it doesn't crash on startup.
+
+1. Build-Only Workflow (xcodebuild build)
+
+Create .github/workflows/ios-build.yml in your repo to compile the app for the iOS Simulator on every push without needing test targets or signing certificates:
+yaml
+name: Build iOS App
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild build \
+            -project YourApp.xcodeproj \
+            -scheme YourAppScheme \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+請謹慎使用程式碼。
+• Why generic/platform=iOS Simulator? When you are only building (not running tests), using the generic simulator destination compiles for any simulator architecture without failing if a specific iPhone model name changes on the runner.
+
+2. Optional: Boot Simulator, Launch App & Capture a Screenshot
+
+Since you don't own a Mac to visually inspect your UI, you can add a few xcrun simctl commands after the build to launch your app in the simulator, verify it stays running, and upload a screenshot to GitHub Actions Artifacts:
+yaml
+      - name: Build, Launch & Screenshot
+        run: |
+          # 1. Build into a known DerivedData folder
+          xcodebuild build \
+            -project YourApp.xcodeproj \
+            -scheme YourAppScheme \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+          # 2. Boot the simulator and wait until ready
+          xcrun simctl boot "iPhone 17"
+          xcrun simctl bootstatus "iPhone 17" -b
+
+          # 3. Install and launch the built .app (replace with your Bundle ID)
+          xcrun simctl install "iPhone 17" build/Build/Products/Debug-iphonesimulator/YourApp.app
+          xcrun simctl launch "iPhone 17" com.yourcompany.YourApp
+
+          # 4. Wait 5 seconds for the first screen to render, then capture a screenshot
+          sleep 5
+          xcrun simctl io "iPhone 17" screenshot launch-screen.png
+
+      - name: Upload Simulator Screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshot
+          path: launch-screen.png
+請謹慎使用程式碼。
+After the workflow runs, open the run summary in GitHub Actions and download simulator-screenshot under Artifacts to see how your UI rendered.
+
+3. Adding Your First Test Target Without Xcode (In Cursor)
+
+Whenever you're ready to switch from build to test without opening Xcode on a Mac, you have two easy paths in Cursor:
+• Use XcodeGen (project.yml): Define your app target and a unit-test target in a plain YAML file (project.yml), and let xcodegen generate build the .xcodeproj automatically in CI before running xcodebuild test.
+• Put core logic in a local Swift Package: Ask Cursor to extract models, networking, and business logic into a local Packages/AppCore folder with a Package.swift file. Swift Packages include a Tests/ folder out of the box and work with Apple's Swift Testing (@Test) or XCTest using plain .swift files.
+If you'd like help setting up any of these next steps, share:
+• Your project structure (existing .xcodeproj, project.yml for XcodeGen, or Swift Package)
+• Whether you want a ready-to-use screenshot workflow (share your scheme name and bundle ID) or help scaffolding a test target without Xcode
+
+how connect Cursor via Remote - SSH to edit locally while building and viewing the iOS Simulator over VNC/screen sharing.
+
+To edit in Cursor on Windows/Linux while viewing the iOS Simulator on a remote Mac, connect Cursor via the Remote - SSH extension and tunnel macOS Screen Sharing (VNC port 5900) over SSH. You get a native local Cursor UI on your machine while all xcodebuild commands and the Simulator window run on the remote Mac.
+
+Step 1: Enable SSH and Screen Sharing on the Remote Mac
+
+If your cloud Mac provider (MacStadium, AWS EC2 Mac, Scaleway, etc.) doesn't enable these by default, turn them on via the provider's web console or an initial SSH session:
+1. Enable SSH (Remote Login):bash
+sudo systemsetup -setremotelogin on
+請謹慎使用程式碼。
+2. Enable Screen Sharing (VNC):bash
+sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist
+請謹慎使用程式碼。
+(If you need to set a VNC password or grant access from the terminal, you can configure kickstart under /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart.)
+
+Step 2: Configure SSH + VNC Port Forwarding on Your Machine
+
+On your local Windows or Linux machine, add an entry to ~/.ssh/config (e.g., C:\Users\<you>\.ssh\config on Windows) that forwards local port 5900 to the Mac's Screen Sharing port:
+sshconfig
+Host remote-mac
+    HostName <MAC_IP_ADDRESS>
+    User <MAC_USERNAME>
+    IdentityFile ~/.ssh/id_ed25519
+    LocalForward 5900 127.0.0.1:5900
+    ServerAliveInterval 60
+請謹慎使用程式碼。
+• Why LocalForward 5900 127.0.0.1:5900? It encrypts the VNC traffic through your SSH connection, so you don't have to expose port 5900 publicly on your cloud Mac's firewall.
+• (Note: If you already run a local VNC server on 5900, use LocalForward 5901 127.0.0.1:5900 and connect your VNC client to localhost:5901 instead.)
+
+Step 3: Connect Cursor via Remote - SSH
+
+1. Open Cursor locally on Windows/Linux.
+2. Open Extensions (Ctrl+Shift+X) and install Remote - SSH (by Anysphere / Microsoft).
+3. Press Ctrl+Shift+P -> run Remote-SSH: Connect to Host... -> select remote-mac.
+4. Once connected, click Open Folder and open your Swift project on the Mac (or clone it directly into the Mac's terminal inside Cursor).
+
+Step 4: View the iOS Simulator via VNC & Run Builds
+
+1. Open your VNC client (such as RealVNC Viewer, TigerVNC, or Remmina on Linux) and connect to localhost:5900 using your Mac user password. You will see the macOS desktop.
+2. Launch the Simulator from Cursor's terminal:bash
+# Open the Simulator app GUI on the remote Mac's screen
+open -a Simulator
+
+# Boot a specific device if needed
+xcrun simctl boot "iPhone 17"
+請謹慎使用程式碼。
+3. Build & run your app from Cursor:
+Ask Cursor's agent (or run in the integrated terminal) to build and install onto the open simulator:bash
+xcodebuild build \
+  -project YourApp.xcodeproj \
+  -scheme YourAppScheme \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -derivedDataPath build \
+  CODE_SIGNING_ALLOWED=NO
+
+xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/YourApp.app
+xcrun simctl launch booted com.yourcompany.YourApp
+請謹慎使用程式碼。
+The app will appear immediately inside the Simulator window on your VNC viewer, and you can click, swipe, and type inside it with your mouse and keyboard.
+
+Performance Tip for VNC Over High Latency
+
+• In your VNC client's connection properties, set Picture Quality to Medium or Auto (rather than Lossless/Best) so simulator animations and scrolling feel responsive over the internet.
+Let me know if you'd like help with any part of this setup:
+• Cloud Mac provider (AWS EC2 Mac, MacStadium, Scaleway, etc.) for provider-specific firewall/AMI steps
+• Local OS (Windows or Linux) for VNC client recommendations and SSH key setup
+• Automating the build-and-launch command into a single Cursor task or MCP server
+
+without mac user password
+
+To connect to macOS Screen Sharing (VNC) over SSH when you only have SSH key access and no Mac user password (which is standard on AWS EC2 Mac and several cloud Mac providers), set a dedicated VNC-only password using Apple's kickstart utility or set a password for your macOS user via sudo passwd.
+Both options take one command inside your existing SSH session.
+
+Option 1: Set a VNC-Only Password (Recommended)
+
+Apple's Remote Desktop agent (kickstart) lets you configure standard VNC authentication with a standalone VNC password—without changing your macOS login password or needing Apple's proprietary authentication.
+1. Run this command on the remote Mac over SSH (replace YOUR_VNC_PASSWORD with a strong password):bash
+sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+  -activate \
+  -configure -access -on \
+  -clientopts -setvnclegacy -vnclegacy yes \
+  -clientopts -setvncpw -vncpw YOUR_VNC_PASSWORD \
+  -restart -agent -privs -all
+請謹慎使用程式碼。
+2. Connect with your VNC client:
+	• Keep your SSH tunnel running (LocalForward 5900 127.0.0.1:5900).
+	• In RealVNC Viewer, TigerVNC, or Remmina, connect to localhost:5900.
+	• When prompted, leave the username blank (or enter anything if required) and enter YOUR_VNC_PASSWORD.
+
+Option 2: Set a macOS User Password via sudo
+
+If you have passwordless sudo access over SSH (common on cloud instances like ec2-user), you can directly assign a password to your user account:
+1. Run in your SSH terminal:bash
+sudo passwd $(whoami)
+請謹慎使用程式碼。
+2. Enter and confirm your new password.
+3. Connect to localhost:5900 in your VNC client using your Mac username (whoami) and the new password.
+
+If You Get a Black Screen on a Headless Cloud Mac
+
+Some cloud Mac instances boot without a virtual display attached, which causes VNC to show a black screen or refuse to render UI windows properly. If that happens after connecting:
+• Check if a display is active via SSH: system_profiler SPDisplaysDataType
+• If no display is listed, install a virtual display driver over SSH (such as BetterDisplay CLI or DeskPad via Homebrew: brew install --cask deskpad) to create a virtual monitor for the Simulator window.
+If you run into any snags connecting, let me know:
+• Your cloud Mac provider (e.g., AWS EC2 Mac, MacStadium, Scaleway)
+• Any error message shown by your VNC client or kickstart command
+
+how can connect Cursor via Remote - SSH to GitHub Codespaces and edit locally while building and viewing the iOS Simulator
+
+You cannot run the iOS Simulator directly inside a GitHub Codespace, because GitHub Codespaces runs exclusively on Linux (Ubuntu) containers—and Apple's Xcode and iOS Simulator only run on macOS.
+However, you can connect Cursor to a GitHub Codespace via Remote - SSH to edit your Swift code and run automated cloud builds/screenshots via GitHub Actions, or link that Codespace to a cloud Mac.
+
+Option 1: Edit in Codespaces via Cursor + Preview via GitHub Actions (No Mac Needed)
+
+If you want to avoid paying for a dedicated cloud Mac ($25–$100+/month), you can use GitHub Codespaces as your cloud development environment and let GitHub Actions handle the macOS Simulator builds and screenshots.
+
+1. Connect Cursor to Your GitHub Codespace
+
+1. Install the GitHub Codespaces extension (or GitHub CLI gh locally) and Remote - SSH in Cursor.
+2. Easiest method (GitHub CLI + SSH):
+	• Install the GitHub CLI (gh) on your local machine and run gh auth login.
+	• Run gh cs ssh --config in your local terminal—this automatically generates the SSH config block for your active Codespace in ~/.ssh/config.
+	• In Cursor, press Ctrl+Shift+P -> Remote-SSH: Connect to Host... and select your cs.<codespace-name> host.
+3. Open your repository folder inside Cursor. You now have a full cloud Linux workspace for editing Swift code, using Cursor's AI agent, and managing Git.
+
+2. Trigger Simulator Builds & Screenshots from Cursor's Terminal
+
+Since the Codespace itself cannot boot Simulator.app, use the GitHub CLI (gh) inside Cursor's integrated terminal to trigger your macOS GitHub Actions workflow (from earlier) and download the simulator screenshot right into your editor:
+bash
+# 1. Push your changes or trigger the macOS workflow manually
+git push
+# Or trigger on-demand without pushing:
+gh workflow run ios-build.yml
+
+# 2. Watch the run finish
+gh run watch
+
+# 3. Download the Simulator screenshot artifact directly into Cursor
+gh run download --name simulator-screenshot
+請謹慎使用程式碼。
+Click launch-screen.png in Cursor's file explorer to view how your iOS app rendered on the simulator.
+
+Option 2: Codespaces for Editing + Cloud Mac for Live Interactive Simulator
+
+If you specifically want to click, swipe, and interact with a live iOS Simulator window while keeping your workspace in GitHub Codespaces:
+1. Connect Cursor to your Codespace via Remote-SSH (as shown in Option 1).
+2. Rent an on-demand cloud Mac (e.g., AWS EC2 Mac, MacStadium, or Scaleway) and set up VNC (kickstart) + SSH port forwarding (LocalForward 5900 127.0.0.1:5900) on your local machine.
+3. Sync & launch from Cursor's Codespace terminal: Run a quick rsync + ssh script from your Codespace terminal to push code changes to the cloud Mac, build with xcodebuild, and display the live app inside the Simulator window on your VNC client:bash
+rsync -az --exclude '.git' ./ macuser@<MAC_IP>:~/app/ && \
+ssh macuser@<MAC_IP> "cd ~/app && xcodebuild build -project YourApp.xcodeproj -scheme YourAppScheme -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build CODE_SIGNING_ALLOWED=NO && xcrun simctl install booted build/Build/Products/Debug-iphonesimulator/YourApp.app && xcrun simctl launch booted com.yourcompany.YourApp"
+請謹慎使用程式碼。
+(Note: If you already rent a cloud Mac, connecting Cursor's Remote - SSH directly to the cloud Mac—rather than to a Linux Codespace—is simpler because you skip syncing files between two remote machines.)
+Which setup fits your workflow best? Let me know if you'd like:
+A workflow_dispatch GitHub Actions file so you can trigger simulator screenshots on-demand with gh workflow run from CodespacesHelp setting up Swift autocompletion (sourcekit-lsp) inside your Linux Codespace so Cursor catches syntax errors before you push
+
+To test a Swift project on GitHub Actions without owning a Mac, add a workflow file in .github/workflows/ that runs on a GitHub-hosted macos-latest (or macos-26) runner. GitHub's macOS runners come with Xcode and iOS Simulators pre-installed, so you can run unit and UI tests automatically on every push or pull request. [1] (https://blog.github.com/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/), [2] (https://www.warpbuild.com/solutions/ios-github-actions), [3] (https://github.com/marketplace/actions/swift-build-and-test)
+
+Option 1: Xcode App Project (.xcodeproj or .xcworkspace)
+
+If you are building an iOS or macOS app, use xcodebuild test against an iOS Simulator. [1] (https://www.warpbuild.com/solutions/ios-github-actions), [2] (https://vmois.dev/xcode-github-actions/)
+Create .github/workflows/ios-tests.yml in your repo (you can generate and commit this directly from Cursor):
+yaml
+name: Run Swift Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check Xcode and available simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+
+      - name: Run unit & UI tests
+        run: |
+          xcodebuild test \
+            -project YourApp.xcodeproj \
+            -scheme YourAppScheme \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            CODE_SIGNING_ALLOWED=NO
+請謹慎使用程式碼。
+• Using CocoaPods or a workspace? Replace -project YourApp.xcodeproj with -workspace YourApp.xcworkspace.
+• Need a specific Xcode version? Switch versions before testing with sudo xcode-select -s /Applications/Xcode_26.4.app/Contents/Developer.
+• Tip for CODE_SIGNING_ALLOWED=NO: Including this flag lets simulator tests build and run cleanly without needing Apple Developer certificates or provisioning profiles configured in GitHub Secrets. [1] (https://rhonabwy.com/2020/05/09/continuous-integration-with-github-actions-for-macos-and-ios-projects/), [2] (https://www.warpbuild.com/solutions/ios-github-actions), [3] (https://qualitycoding.org/github-actions-ci-xcode/)
+
+Option 2: Pure Swift Package (Package.swift)
+
+If your project is a Swift Package (without UIKit/SwiftUI iOS-only dependencies), you can run swift test on Ubuntu as well—which is faster and uses 10x fewer GitHub Actions free-tier minutes than macOS runners.
+Create .github/workflows/swift-package.yml:
+yaml
+name: Swift Package Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest # Swap to macos-latest if using Apple-only frameworks
+    container:
+      image: swift:latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: swift build
+      - name: Run tests
+        run: swift test
+請謹慎使用程式碼。
+
+Quick Troubleshooting Tips
+
+• Scheme not found: Make sure your Xcode scheme is marked as Shared (Product > Scheme > Manage Schemes -> check Shared in .xcodeproj/xcshareddata/xcschemes/), otherwise xcodebuild won't see it in CI.
+• Simulator name mismatch: If a specific iPhone model name fails, check the xcrun simctl list devices available step output in the GitHub Actions log and update -destination to match an installed device.
+• Billing note: Public repositories get unlimited free GitHub Actions minutes; on private repositories, macOS runners consume minutes at a 10x multiplier compared to Linux runners. [1] (https://www.warpbuild.com/solutions/ios-github-actions)
+Share a few details about your repo if you'd like a tailored workflow file:
+• Project type (.xcodeproj, .xcworkspace, or Swift Package Package.swift)
+• Target platform (iOS Simulator, macOS, or cross-platform Swift)
+• Dependencies (Swift Package Manager, CocoaPods, or none)
+
+Without a Mac (on Windows or Linux), you cannot run Apple's official iOS Simulator locally, because Xcode and Apple's simulator runtimes only run on macOS. You can, however, still develop and preview mobile apps or build simulations in Cursor using several alternatives.
+
+1. Mobile App Simulators & Previews (Without a Mac)
+
+Depending on your framework and target platform, pick one of these setups:
+• Android Emulator (Android, React Native, Flutter):
+	1. Install Android Studio (or the standalone Android SDK command-line tools) on Windows or Linux.
+	2. Create a virtual device (AVD) in Android Studio's Device Manager.
+	3. Open your project in Cursor, open the terminal, and boot the emulator with emulator -avd <your_avd_name> (or let Cursor's agent run flutter run / npx react-native run-android).
+• React Native / Expo (Preview iOS & Android on a physical iPhone/Android):
+	1. Scaffold an Expo project (npx create-expo-app) in Cursor.
+	2. Run npx expo start in Cursor's terminal.
+	3. Scan the QR code with the Expo Go app on a physical iPhone or Android phone to preview changes live—no Mac required.
+• Cloud-Hosted macOS & iOS Simulators:
+	• Use a remote macOS environment like MacStadium, AWS EC2 Mac instances, or GitHub Codespaces / remote SSH connected to a cloud Mac. You can connect Cursor via Remote - SSH to edit locally while building and viewing the iOS Simulator over VNC/screen sharing.
+	• For testing web apps in mobile Safari, browser testing services like BrowserStack or LambdaTest provide cloud iOS simulators in your browser.
+• Flutter / Cross-Platform Web & Desktop Previews:
+	• Develop and test UI layouts in Cursor using Chrome (flutter run -d chrome) or a Windows/Linux desktop target, then use Codemagic or GitHub Actions (macOS runners) to compile iOS builds in the cloud.
+
+2. Custom Simulations (Physics, Games, Robotics, Math)
+
+If you want to build a simulation program rather than emulate a phone, Windows and Linux work just as well as macOS:
+1. Open a new folder in Cursor and launch Agent / Composer (Ctrl+I or Ctrl+L).
+2. Prompt Cursor to scaffold a simulation in your preferred stack (for example: "Create a 2D gravity and collision simulator in Python using Pygame" or "Build an interactive 3D solar system simulation with Three.js and Vite").
+3. Run the generated project directly in Cursor's integrated terminal.
+Tell me a bit more so I can give you exact setup steps:
+• Goal (building a mobile app vs. coding a physics/game/math simulation)
+• OS (Windows or Linux)
+• Framework (React Native/Expo, Flutter, native Android, Python, or Web/JS)
+
+
+Cursor doesn't ship with a built-in simulator of its own, so "creating a simulator in Cursor" usually means one of two things: launching and driving an iOS Simulator from Cursor (the most common setup on macOS), or building a custom simulation (physics, robotics, games, or math) using Cursor's AI agent. [1] (https://www.youtube.com/watch?v=U1Lvdt8X4q8), [2] (https://www.youtube.com/watch?v=1whvTugenL4), [3] (https://www.youtube.com/watch?v=LmThxXkr5cA), [4] (https://www.reddit.com/r/cursor/comments/1j1m2rm/using_cursor_to_create_simulations/), [5] (https://dev.to/pranay_argon/how-to-let-claude-code-codex-or-cursor-build-a-robot-simulation-4fnk), [6] (https://www.summerengine.com/mcp/how-to-make-games-in-cursor)
+
+1. Run & Control an iOS Simulator from Cursor (macOS)
+
+You still need Apple's SDKs installed first—Cursor handles the editing and automation. [1] (https://dimillian.medium.com/building-ios-apps-with-cursor-and-claude-code-ee7635edde24), [2] (https://www.youtube.com/watch?v=1whvTugenL4), [3] (https://www.youtube.com/watch?v=U1Lvdt8X4q8)
+1. Install Xcode & Simulator runtimes: Open Xcode once so it installs command-line tools and downloads the iOS Simulator runtimes you need. [1] (https://www.youtube.com/watch?v=6i_p4svFSKk), [2] (https://www.youtube.com/watch?v=1whvTugenL4)
+2. Create or open the project: Scaffold an iOS project in Xcode (or open an existing folder in Cursor). [1] (https://www.youtube.com/watch?v=SqbP5IemmZ0), [2] (https://www.youtube.com/watch?v=1whvTugenL4)
+3. Wire Cursor to build & boot the simulator:
+	• Terminal / CLI: Have Cursor's agent run xcodebuild / xcrun simctl commands to build, boot a device, and install your app.
+	• Extensions & MCP servers: Connect tools like XcodeBuildMCP (npx -y xcodebuildmcp@latest), Maestro (MCP server for simulator interaction), or RocketSim (CLI/agent workflow) so the agent can build, launch, and inspect UI state. For a full walkthrough of pairing Cursor with agent tooling and MCPs, see Thomas Ricouard's guide on Medium. [1] (https://forum.cursor.com/t/how-to-use-cursor-to-build-swift-code-or-along-with-xcode/5815), [2] (https://www.avanderlee.com/ai-development/the-ios-simulator-inside-cursor-claude-code-and-codex/), [3] (https://www.youtube.com/watch?v=U1Lvdt8X4q8), [4] (https://dimillian.medium.com/building-ios-apps-with-cursor-and-claude-code-ee7635edde24), [5] (https://www.youtube.com/watch?v=LmThxXkr5cA)
+
+2. Create a Custom Simulation (Physics, Robotics, or Games)
+
+If you mean writing a simulation rather than an iOS device emulator:
+• Code-first in Python/JS: Ask Cursor Composer/Agent to scaffold a simulation using libraries like Pygame, Manim, Three.js, or a physics engine, then run it from Cursor's integrated terminal. [1] (https://www.reddit.com/r/cursor/comments/1j1m2rm/using_cursor_to_create_simulations/)
+• Engine + MCP: Connect a simulation or game engine that exposes an MCP server (such as Alloy for robot simulations or Summer Engine for desktop game scenes) so Cursor can build, run, and inspect state directly. See this DEV Community post on robot simulations with Cursor for the MCP pattern. [1] (https://dev.to/pranay_argon/how-to-let-claude-code-codex-or-cursor-build-a-robot-simulation-4fnk), [2] (https://www.summerengine.com/mcp/how-to-make-games-in-cursor)
+Here are a few walkthroughs showing how to pair Cursor with iOS projects and simulators:
+Share a bit more context so I can give you exact commands and configs:
+• Target (iOS/Android simulator, web preview, or physics/robotics/game simulation)
+• OS (macOS, Windows, or Linux)
+• Preferred workflow (terminal scripts, IDE extensions, or MCP tools)
+
+

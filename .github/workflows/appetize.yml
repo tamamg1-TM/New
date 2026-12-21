@@ -1,0 +1,37 @@
+name: Build and Upload to Appetize
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build iOS Simulator App
+        run: |
+          xcodebuild -scheme "MySwiftUIApp" \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Zip the .app bundle
+        run: |
+          cd build/Build/Products/Debug-iphonesimulator
+          zip -r ../../../app.zip MySwiftUIApp.app
+
+      - name: Upload to Appetize.io
+        uses: appetizeio/github-action-appetize@v1.1.0
+        with:
+          apiToken: ${{ secrets.APPETIZE_API_TOKEN }}
+          appFile: build/app.zip
+          platform: 'ios'
