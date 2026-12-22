@@ -18,7 +18,8 @@ jobs:
 
       - name: Build iOS Simulator App
         run: |
-          xcodebuild -scheme "MySwiftUIApp" \
+          xcodebuild -project "MySwiftUIApp.xcodeproj" \
+            -scheme "MySwiftUIApp" \
             -sdk iphonesimulator \
             -configuration Debug \
             -derivedDataPath build \
