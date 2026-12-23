@@ -129,6 +129,7 @@ enum ShapeRecognizer {
         }
 
         let path = PKStrokePath(controlPoints: points, creationDate: Date())
-        return PKStroke(ink: ink, transform: .identity, path: path)
+        return PKStroke(ink: ink, path: path, transform: .identity)
+
     }
 }
