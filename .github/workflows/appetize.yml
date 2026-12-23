@@ -21,9 +21,13 @@ jobs:
           xcodebuild -project "MySwiftUIApp.xcodeproj" \
             -scheme "MySwiftUIApp" \
             -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
             -configuration Debug \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+
 
       - name: Zip the .app bundle
         run: |
