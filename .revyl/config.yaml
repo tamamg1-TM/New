@@ -1,0 +1,21 @@
+project:
+  id: <28184d69-5a8f-43df-8d26-6145295ceae3>
+
+build:
+  framework: ios
+  profiles:
+    development:
+      ios:
+        app_id: <28184d69-5a8f-43df-8d26-6145295ceae3>
+        build_commands:
+          - >-
+            xcodebuild
+            -project MySwiftUIApp.xcodeproj
+            -scheme MySwiftUIApp
+            -sdk iphonesimulator
+            -configuration Debug
+            -destination 'generic/platform=iOS Simulator'
+            -derivedDataPath build
+            ARCHS=arm64
+            ONLY_ACTIVE_ARCH=NO
+        output_path: build/Build/Products/Debug-iphonesimulator/MySwiftUIApp.app
