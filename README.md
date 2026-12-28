@@ -1,5 +1,5 @@
 # Magic Notes
-
+test
 A SwiftUI notebook for handwriting, vector drawing, and voice — with Magic Summary, Q&A, translation, flashcards, tables, charts, and multi-destination save.
 
 Open this folder in **Xcode 15+** on a Mac (iOS 17). The Windows machine cannot compile the iOS target; use the Cursor canvas prototype to explore the product interactively.
