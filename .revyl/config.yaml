@@ -1,32 +1,27 @@
-project:
-  id: <28184d69-5a8f-43df-8d26-6145295ceae3>
 
 build:
   framework: ios
   profiles:
-    development:
+    pull-request:
       ios:
         app_id: <28184d69-5a8f-43df-8d26-6145295ceae3>
         build_commands:
-          - >-
-            xcodebuild
-            -project MySwiftUIApp.xcodeproj
-            -scheme MySwiftUIApp
+          - >
+            xcodebuild -project MagicNotes.xcodeproj
+            -scheme MagicNotes
             -sdk iphonesimulator
             -configuration Debug
-            -destination 'generic/platform=iOS Simulator'
             -derivedDataPath build
-            ARCHS=arm64
-            ONLY_ACTIVE_ARCH=NO
-        output_path: build/Build/Products/Debug-iphonesimulator/MySwiftUIApp.app
+            CODE_SIGNING_ALLOWED=NO
+        output_path: build/Build/Products/Debug-iphonesimulator/MagicNotes.app
 
-      # 3. Upload the .zip to Revyl Cloud
-      - name: Upload Build to Revyl
-        id: upload
-        uses: RevylAI/revyl-gh-action/upload-build@v2
-        with:
-          app-id: ${{ vars.REVYL_APP_ID }}
-          version: ${{ github.sha }}
-          file-path: app.zip
-        env:
-          REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
+pr_review:
+  enabled: true
+  build:
+    kind: revyl
+    profile: pull-request
+  proof_of_changes:
+    enabled: true
+  harness:
+    kind: revyl
+
