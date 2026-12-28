@@ -19,3 +19,14 @@ build:
             ARCHS=arm64
             ONLY_ACTIVE_ARCH=NO
         output_path: build/Build/Products/Debug-iphonesimulator/MySwiftUIApp.app
+
+      # 3. Upload the .zip to Revyl Cloud
+      - name: Upload Build to Revyl
+        id: upload
+        uses: RevylAI/revyl-gh-action/upload-build@v2
+        with:
+          app-id: ${{ vars.REVYL_APP_ID }}
+          version: ${{ github.sha }}
+          file-path: app.zip
+        env:
+          REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
