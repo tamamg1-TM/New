@@ -10,7 +10,7 @@ on:
 jobs:
   build-and-upload:
     name: Build Simulator App & Upload to Revyl
-    runs-on: macos-latest
+    runs-on: macos-15
 
     steps:
       - name: Checkout repository
