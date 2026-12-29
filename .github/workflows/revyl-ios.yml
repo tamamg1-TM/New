@@ -1,54 +1,28 @@
-name: Build and Upload iOS to Revyl
-
-on:
-  push:
-    branches:
-      - main
-  pull_request:
-    types: [opened, synchronize, reopened]
+name: Build and Push .app on Revyl macOS
+on: [push, pull_request]
 
 jobs:
-  build-and-upload:
-    name: Build Simulator App & Upload to Revyl
-    runs-on: macos-15
-
+  build-and-push:
+    runs-on: revyl-macos
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      # （選用）若你有引入 SPM 第三方套件，可保留以下快取步驟加速下載
-      - name: Cache Swift Packages
-        uses: actions/cache@v4
-        with:
-          path: build/SourcePackages
-          key: ${{ runner.os }}-spm-${{ hashFiles('**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-spm-
-
-      - name: Build iOS Simulator App
+      - name: Build iOS Simulator .app
         run: |
-          xcodebuild \
-            -project MagicNotes.xcodeproj \
+          xcodebuild -project MagicNotes.xcodeproj
             -scheme MagicNotes \
             -sdk iphonesimulator \
             -configuration Debug \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO
+            -derivedDataPath ./build \
+            build
 
-      - name: Install Revyl CLI
-        run: |
-          python3 -m pip install --user pipx
-          pipx install revyl
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: Upload Build to Revyl
+      - name: Zip and Upload .app to Revyl Cloud
         env:
           REVYL_API_KEY: ${{ secrets.REVYL_API_KEY }}
         run: |
+          zip -r MagicNotes.app.zip ./build/Build/Products/Debug-iphonesimulator/MagicNotes.app
           revyl build upload \
-            --file build/Build/Products/Debug-iphonesimulator/MagicNotes.app \
+            --file ./MagicNotes.app.zip \
             --platform ios \
-            --app ${{ vars.REVYL_IOS_APP_ID }} \
-            --version "${{ github.event.pull_request.head.sha || github.sha }}" \
-            --yes \
-            --json
+            --app "$REVYL_APP_ID"
+        # Optional: add --pin to set this upload as the branch's default build
